@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia Interativo da Bienal PE 2024</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --laranja-jamildo: #f83d03;
+            --azul-jamildo: #024796;
+        }
+        body {
+            font-family: 'Georgia', serif;
+            background: linear-gradient(135deg, #024796 0%, #f83d03 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: background 0.5s ease;
+        }
+        .main-navigation {
+            display: flex;
+            gap: 10px;
+            padding: 20px;
+            z-index: 1001;
+        }
+        .main-nav-btn {
+            background: rgba(255,255,255,0.8);
+            backdrop-filter: blur(5px);
+            color: #333;
+            border: 1px solid rgba(0,0,0,0.1);
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        .main-nav-btn.active {
+            background: var(--laranja-jamildo);
+            color: white;
+            border-color: var(--laranja-jamildo);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .main-container {
+            width: 100%;
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .book-wrapper { display: none; }
+        .book-wrapper.active { display: block; }
+        .book-container {
+            perspective: 2000px;
+        }
+        .book {
+            width: min(450px, 90vw);
+            height: min(650px, 75vh);
+            position: relative;
+            transform-style: preserve-3d;
+        }
+        .page {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+            transform-style: preserve-3d;
+            transform-origin: left center;
+            transition: transform 0.8s cubic-bezier(0.645, 0.045, 0.355, 1);
+            overflow: hidden;
+        }
+        .page-front, .page-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            overflow-y: auto;
+        }
+        .page-back { transform: rotateY(180deg); }
+        .page.flipped { 
+            transform: rotateY(-180deg); 
+        }
+        .page.flipped::after { /* Overlay for flipped page */
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.3);
+            z-index: 2;
+        }
+
+        /* Estilos Livro Programação */
+        #programacao-book .page { background: #fff; }
+        #programacao-book .page-back { background: #f9f9f9; }
+        #programacao-book .cover { background: linear-gradient(135deg, #024796, #2a75c9); color: white; }
+        #programacao-book .day-header { background: linear-gradient(135deg, #024796, #2a75c9); color: white; }
+        #programacao-book .event-time { color: var(--azul-jamildo); }
+        #programacao-book .event { border-left-color: var(--azul-jamildo); background: rgba(2,71,150,0.05); }
+        #programacao-book .event-location { background: var(--azul-jamildo); }
+        #programacao-book .event-author { color: var(--laranja-jamildo); }
+
+
+        /* Estilos Livro Atrações */
+        #atracoes-book .page { background: linear-gradient(135deg, var(--laranja-jamildo), #024796); color: #fff; }
+        #atracoes-book .page-front, #atracoes-book .page-back { color: var(--texto-principal); }
+        #atracoes-book .page-back { background: #fff; }
+        #atracoes-book .cover { background: linear-gradient(135deg, var(--laranja-jamildo), #024796); color: white; }
+        #atracoes-book .day-header { background: linear-gradient(135deg, #f83d03, #024796); color: white; }
+        #atracoes-book .search-container { background: white; }
+        
+        .cover { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+        .cover h1 { font-size: clamp(24px, 5vw, 32px); margin-bottom: 20px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .cover .subtitle { font-size: clamp(14px, 3vw, 18px); opacity: 0.9; margin-bottom: 30px; }
+        .day-header { padding: 15px; margin: -20px -20px 20px -20px; text-align: center; font-size: clamp(18px, 4vw, 22px); font-weight: bold; position: sticky; top: -20px; z-index: 10; }
+        .event { margin-bottom: 20px; padding: 15px; border-left-width: 4px; border-radius: 0 8px 8px 0; }
+        .event-time { font-weight: bold; margin-bottom: 5px; }
+        .event-title, .event-author { color: #333; line-height: 1.4; }
+        .event-location { color: white; padding: 3px 8px; border-radius: 12px; display: inline-block; margin-top: 5px; font-size: 11px; }
+        
+        .authors-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 15px; margin-top: 20px; }
+        .author-card { background: #fff; padding: 10px; border-radius: 8px; text-align: center; border: 1px solid #eee; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .author-photo { width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 10px; background-color: #e0e7ff; overflow: hidden; border: 2px solid white; }
+        .author-photo img { width: 100%; height: 100%; object-fit: cover; }
+        .author-name { font-weight: bold; font-size: 13px; color: #333; min-height: 2.5em; }
+        .author-tag { background-color: #024796; color: white; font-size: 10px; padding: 2px 8px; border-radius: 10px; display: inline-block; margin-top: 5px; }
+        
+        .page-navigation { display: flex; gap: 15px; margin-top: 20px; justify-content: center; }
+        .page-nav-btn { background: #024796; color: white; border: none; padding: 10px 18px; border-radius: 25px; cursor: pointer; font-size: 14px; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        #atracoes-nav .page-nav-btn { background: var(--laranja-jamildo); }
+        .page-nav-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+        .page-nav-btn:disabled { background: #ccc; cursor: not-allowed; transform: none; box-shadow: none; }
+        
+        .search-container { padding: 0 0 15px 0; position: sticky; top: -20px; z-index: 10; border-radius: 8px; }
+        #programacao-book .search-container { background: #f9f9f9; }
+        .search-input { padding: 10px 15px; border: 2px solid #ddd; border-radius: 20px; font-size: 14px; width: 100%; }
+        .search-input:focus { outline: none; border-color: #f83d03; }
+    </style>
+</head>
+<body>
+    <div class="main-navigation">
+        <button class="main-nav-btn active" data-target="programacao">Programação</button>
+        <button class="main-nav-btn" data-target="atracoes">Atrações</button>
+    </div>
+
+    <div class="main-container">
+        <!-- LIVRO DE PROGRAMAÇÃO -->
+        <div id="programacao-wrapper" class="book-wrapper active">
+            <div class="book-container">
+                <div class="book" id="programacao-book">
+                    <!-- Páginas da Programação -->
+                </div>
+            </div>
+            <div class="page-navigation" id="programacao-nav">
+                <button class="page-nav-btn" id="programacao-prevBtn" disabled>Anterior</button>
+                <button class="page-nav-btn" id="programacao-nextBtn">Próxima</button>
+            </div>
+        </div>
+
+        <!-- LIVRO DE ATRAÇÕES -->
+        <div id="atracoes-wrapper" class="book-wrapper">
+            <div class="book-container">
+                <div class="book" id="atracoes-book">
+                    <!-- Páginas das Atrações -->
+                </div>
+            </div>
+            <div class="page-navigation" id="atracoes-nav">
+                <button class="page-nav-btn" id="atracoes-prevBtn" disabled>Anterior</button>
+                <button class="page-nav-btn" id="atracoes-nextBtn">Próxima</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const attractions = [ { name: 'Mia Couto', tag: 'Destaque' }, { name: 'Socorro Acioli', tag: 'Destaque' }, { name: 'Itamar Vieira Jr.', tag: 'Destaque' }, { name: 'Wilson Jr' }, { name: 'Elida Malheiros' }, { name: 'Gabi Saback' }, { name: 'Malu Lira' }, { name: 'Victor Valeffor' }, { name: 'Maya Passos' }, { name: 'Lara Vainstock' }, { name: 'Lua Costa' }, { name: 'Fabiana Ferraz' }, { name: 'Mari Vieira' }, { name: 'Jeferson Tenório', tag: 'Destaque' }, { name: 'Leonardo Tonus' }, { name: 'Gabriel Dearo e Malu Digilio' }, { name: 'Kelly M.' }, { name: 'Tiago Valente', tag: 'Influencer' }, { name: 'Junior Rostirola' }, { name: 'Raphael Montes', tag: 'Esteve em 2023' }, { name: 'Karou Dias' }, { name: 'Daniel Munduruku' }, { name: 'Brenda Evelyn' }, { name: 'Mi Costa' }, { name: 'Nicole Oliveira' }, { name: 'Renan Carvalho' }, { name: 'Carol Façanha' }, { name: 'Anna Martino Fagundes' }, { name: 'Anna Andrade' }, { name: 'Maria Anna' }, { name: 'Laís Lacet' }, { name: 'Ítalo Damasceno' }, { name: 'Agnes Souza' }, { name: 'Fernando Campos' }, { name: 'Lucas Barros', tag: 'Influenciador' }, { name: 'Clarice Freire' }, { name: 'Cida Pedrosa', tag: 'Vereadora' }, { name: 'Giu Domingues' }, { name: 'Clara Alves' }, { name: 'Pedro Rhuas', tag: 'Esteve em 2023' }, { name: 'Zoe X' }, { name: 'Iandê Albuquerque' }, { name: 'Mary Del Priore', tag: 'Destaque' }, { name: 'Aione Simões' }, { name: 'Lucas Santana' }, { name: 'Micheliny Verunschk', tag: 'Destaque' }, { name: 'Fernanda Castro' }, { name: 'Ian Fraser' }, { name: 'Mih Tanino' }, { name: 'Octávio Santiago' }, { name: 'Vitor Martins', tag: 'Ex-Booktuber' }, { name: 'Raimundo Carrero' }, { name: 'Cristhiano Aguiar' }, { name: 'Natália Timerman' }, { name: 'Paulo Ratz', tag: 'Booktuber' }, { name: 'Aline Bei', tag: 'Destaque' } ];
+
+        const schedule = {
+            '03/10': {'Círculo das Ideias':[{time:'15h – 16h',title:'Nossas raízes são fantásticas',details:'Com Fernanda Castro, Lais Lacet, Anna Andrade. Mediação: Maria Anna Martins'},{time:'16h – 17h',title:'Os leitores e as redes sociais',details:'Com Karou Dias e Clarice Freire. Mediação: Fábio Lucas'},{time:'17h – 20h',title:'Mesa de Abertura'}],'Conexão Petrobras':[{time:'14h – 14h45',title:'Lançamentos de livros (Poesia)'},{time:'15h – 15h45',title:'Lançamentos de livros (Romance)'},{time:'16h – 16h45',title:'Encontro com Paulo Caldas'},{time:'18h – 18h45',title:'Lançamento: Revezamento Secreto e Aray – Raízes da Terras'},{time:'19h – 19h45',title:'Palestra Educação Financeira com Malu Lira'}],'Espaço Diálogos':[{time:'15h – 15h45',title:'O fenômeno do livro de colorir',details:'com Gisele Santos e Ana Claudia Bravo.'},{time:'17h – 17h45',title:'Eternamente Grata, com Zilda Sousa'},{time:'18h – 18h45',title:'Bastidores do Futebol Brasileiro: Livro 1987',details:'com André Galindo e Cassio Zirpoli.'},{time:'19h – 19h45',title:'Roda de Conversa das Floriterárias'}],'Lugar de Acesso':[{time:'16h',title:'Abertura'}],'Palco Sesc Além das Letras':[{time:'18h – 19h',title:'Performance Uma Bruxa batuqueira do sertão',details:'com Emylle Novaes'}],'Bienalzinha (0-5 anos)':[{time:'14h – 16h30',title:'Atividades com a Arte Educadora Magda Alves'},{time:'16h30 – 17h',title:'Contação de história: O mistério da princesinha negra',details:'com Isabel Alves'},{time:'17h30 – 18h30',title:'Lançamento do Grupo 6: Estímulo à Criatividade'}],'Bienal Crianças (6-11 anos)':[{time:'14h – 16h30',title:'Atividades com Quitérias Produções Culturais'},{time:'16h30 – 17h',title:'Contação de história: Flautarina viaja pela cultura pernambucana',details:'com Daniele Barros'}],'Café Cordel':[{time:'17h – 18h',title:'Bate-papo A mulher na escrita do Cangaço'},{time:'19h – 20h',title:'Lançamento: Sertão das Grandes Imensidões',details:'com Anselmo Alves'}]},
+            '04/10': {'Círculo das Ideias':[{time:'11h – 12h',title:'Tour das Bienais por Aldeia de livros',details:'Com Larissa Viana, Mirela Paes, Fábio Lucas e Guilherme Robalinho.'},{time:'13h – 13h45',title:'Exibição do curta-metragem Escavações + Palestra'},{time:'14h – 15h',title:'Literatura Fantástica Brasileira',details:'Com Giu Domingues, Renan Carvalho, e mais.'},{time:'16h – 17h',title:'Manual para uma trilogia de ausências com Aline Bei'},{time:'18h – 19h',title:'As odisseias de Itamar Vieira Junior'}],'Conexão Petrobras':[{time:'11h – 11h45',title:'Palestra Crise Cria Cura com Pedro Salomão'},{time:'14h – 14h45',title:'Lançamento: Matou uma, matou todas'},{time:'18h – 18h45',title:'Festival Pernambucano de Literatura Negra'},{time:'19h – 19h45',title:'Um papo com as rainhas do Dark Romance',details:'Com Zoe X e Kelly M.'}],'Espaço Diálogos':[{time:'11h – 11h45',title:'Como nasce um livro? Bastidores do mercado editorial'},{time:'17h – 17h45',title:'As histórias que escolhi contar com Daniel Munduruku'}],'Lugar de Acesso':[{time:'15h',title:'Conversa: Uma caminhada reabilitadora e inclusiva'},{time:'16h',title:'Oficina: Entenda e aprenda como o braile é lido'}],'Palco Sesc Além das Letras':[{time:'10h30 – 11h30',title:'Espetáculo Senhora'},{time:'14h – 15h',title:'Sarau Poético com escritoras negras'},{time:'16h – 16h30',title:'Game Show'},{time:'18h – 19h',title:'Ficção de Ney Anderson na interpretação de Hermila Guedes'}],'Bienalzinha (0-5 anos)':[{time:'10h30 – 12h30',title:'Atividades com Magda Alves'},{time:'13h30 – 14h',title:'Contação: O Vento e o papel',details:'Com Eli Neuza'},{time:'14h – 16h30',title:'Atividades com Magda Alves'},{time:'16h30 – 17h',title:'Contação e oficina de origami',details:'Com Eli Neuza'},{time:'17h30 – 18h30',title:'Lançamento do Grupo 1: Aventuras Fantásticas'}],'Bienal Crianças (6-11 anos)':[{time:'10h30 – 12h30',title:'Atividades com Quitérias Produções'},{time:'13h30 – 14h',title:'Roda de conversa com Leonardo Abrahão'},{time:'14h – 16h30',title:'Atividades com Quitérias Produções'},{time:'16h30 – 17h',title:'Contação em Libras: Os três porquinhos',details:'Com Rosiane de Mello'}],'Café Cordel':[{time:'19h - 21h',title:'Lançamento: O Livro dos Cordéis e Bate-papo'}]},
+            '05/10': {'Círculo das Ideias':[{time:'11h – 12h',title:'Realismo mágico latino-americano',details:'Com Ian Fraser, Renan Carvalho e Isabor.'},{time:'16h – 17h',title:'La isla bonita com Socorro Acioli'},{time:'18h – 19h',title:'Os trovões que escutamos no Brasil com Micheliny Verunschk'}],'Conexão Petrobras':[{time:'14h – 14h45',title:'Romantasia: A importância do romance na alta fantasia'},{time:'15h – 15h45',title:'Cartas para meu eu adolescente',details:'Com Paulo Ratz, Vitor Martins, e mais.'}],'Lugar de Acesso':[{time:'15h',title:'Conversa: História do Setor Braille'},{time:'16h',title:'Oficina sobre Libras'}],'Palco Sesc Além das Letras':[{time:'18h – 19h',title:'Cantoria conversada: histórias do repente',details:'com Antonio Marinho'}]},
+            '06/10': {'Círculo das Ideias':[{time:'15h – 16h',title:'A importância das novelas na formação de novos autores'}],'Conexão Petrobras':[{time:'17h – 17h45',title:'O sucesso da literatura LGBT+ entre os jovens',details:'Com Pedro Rhuas e Larissa Lair.'}],'Espaço Diálogos':[{time:'17h – 17h45',title:'Educação Digital e Regulação das Plataformas'}],'Palco Sesc Além das Letras':[{time:'16h – 16h30',title:'Espetáculo Frei Caneca: 200 Anos da Confederação do Equador'}]},
+            '07/10': {'Círculo das Ideias':[{time:'17h – 18h',title:'Mulheres no mercado editorial'},{time:'19h – 20h',title:'Encontro com Jeferson Tenório'}],'Conexão Petrobras':[{time:'19h – 19h45',title:'A vida pós reality-show'}]},
+            '08/10': {'Círculo das Ideias':[{time:'17h – 18h',title:'Raízes do terror latino-americano',details:'Com Lucas Santana, Victor Valeffort e mais.'}],'Palco Sesc Além das Letras':[{time:'20h – 20h30',title:'Canções dos Reinos Perdidos'}]},
+            '09/10': {'Círculo das Ideias':[{time:'15h – 16h',title:'Literatura LGBT+ para além do romance'},{time:'17h – 18h',title:'História de desterro com Natalia Timerman'},{time:'19h – 20h',title:'Envelhecer no Brasil com Mary Del Priore'}],'Conexão Petrobras':[{time:'19h – 19h45',title:'Café com Deus Pai com Junior Rostirola'}],'Palco Sesc Além das Letras':[{time:'18h – 19h',title:'Conversa musical com Silvério Pessoa'}]},
+            '10/10': {'Círculo das Ideias':[{time:'19h – 20h',title:'Os livros do Nordeste com Octávio Santiago'}],'Conexão Petrobras':[{time:'14h – 14h45',title:'Bate-papo: As aventuras do Mike!',details:'Com Gabriel Dearo e Manu Digilio.'},{time:'15h – 15h45',title:'A nova cara do suspense nacional',details:'Com Raphael Montes e Lucas Santana.'}],'Café Cordel':[{time:'17h – 18h',title:'Mesa Cordel de Mulheres: Poesia e Artivismo'}]},
+            '11/10': {'Círculo das Ideias':[{time:'14h – 15h',title:'Autores Independentes: como vendem, lucram e sobrevivem?'},{time:'16h – 17h',title:'Sobre a crítica com Cristhiano Aguiar'},{time:'18h – 19h',title:'True crime, terror e suspense por mulheres'}],'Conexão Petrobras':[{time:'15h – 15h45',title:'Romances sáficos vão dominar o mundo',details:'Com Clara Alves e mais.'},{time:'18h – 18h45',title:'Encontro com Mia Couto',details:'Mediação: Cida Pedrosa'}]},
+            '12/10': {'Círculo das Ideias':[{time:'14h – 15h',title:'Encontro de apaixonados por literatura de conforto',details:'Com Tiago Valente e mais.'},{time:'16h – 17h',title:'Góticos Nordestinos com Raimundo Carrero'}],'Conexão Petrobras':[{time:'14h – 14h45',title:'Papo sobre amadurecer com Mih Tanino'}],'Palco Sesc Além das Letras':[{time:'20h – 21h',title:'Flaira Ferro em: “Grão de Dentro”'}]}
+        };
+        const mainNavButtons = document.querySelectorAll('.main-nav-btn');
+        const bookWrappers = document.querySelectorAll('.book-wrapper');
+        const body = document.body;
+
+        mainNavButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                mainNavButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const targetId = btn.dataset.target;
+
+                if (targetId === 'atracoes') {
+                    body.style.background = '#FFFFFF';
+                } else {
+                    body.style.background = 'linear-gradient(135deg, #024796 0%, #f83d03 100%)';
+                }
+
+                bookWrappers.forEach(wrapper => {
+                    if (wrapper.id === `${targetId}-wrapper`) {
+                        wrapper.classList.add('active');
+                    } else {
+                        wrapper.classList.remove('active');
+                    }
+                });
+            });
+        });
+
+        function setupBook(bookId, totalPages) {
+            const book = document.getElementById(`${bookId}-book`);
+            if (!book) return;
+            const pages = book.querySelectorAll('.page');
+            const prevBtn = document.getElementById(`${bookId}-prevBtn`);
+            const nextBtn = document.getElementById(`${bookId}-nextBtn`);
+            let currentPage = 0;
+
+            function updateButtons() {
+                if (!prevBtn || !nextBtn) return;
+                prevBtn.disabled = currentPage === 0;
+                nextBtn.disabled = currentPage >= totalPages - 1;
+            }
+
+            nextBtn.addEventListener('click', () => {
+                if (currentPage < totalPages - 1) {
+                    pages[currentPage].classList.add('flipped');
+                    pages[currentPage].style.zIndex = currentPage;
+                    currentPage++;
+                    updateButtons();
+                }
+            });
+
+            prevBtn.addEventListener('click', () => {
+                if (currentPage > 0) {
+                    currentPage--;
+                    pages[currentPage].classList.remove('flipped');
+                    pages[currentPage].style.zIndex = totalPages - currentPage;
+                    updateButtons();
+                }
+            });
+            updateButtons();
+        }
+
+        function renderScheduleBook() {
+            const book = document.getElementById('programacao-book');
+            book.innerHTML = '';
+            const dates = Object.keys(schedule);
+            let pageHtml = `<div class="page" style="z-index: ${dates.length + 1};"><div class="page-front cover cover-programacao"><h1>📚 Diário da Bienal</h1><div class="subtitle">Programação Oficial</div><div class="dates">03 a 12 de Outubro</div></div><div class="page-back"></div></div>`;
+            
+            let eventsHtml = '';
+            dates.forEach((date, i) => {
+                eventsHtml += `<div class="page" style="z-index: ${dates.length - i};">`;
+                // FRONT
+                eventsHtml += `<div class="page-front"><div class="day-header header-programacao">🗓️ ${date}</div>`;
+                Object.entries(schedule[date]).forEach(([location, events]) => {
+                    eventsHtml += `<div class="event event-programacao"><div class="event-location">${location}</div>`;
+                    events.forEach(event => {
+                         eventsHtml += `<div class="mt-2"><div class="event-time">${event.time}</div><div class="event-title">${event.title}</div>${event.details ? `<div class="event-author">${event.details}</div>`: ''}</div>`;
+                    });
+                    eventsHtml += `</div>`;
+                });
+                eventsHtml += `</div>`;
+                // BACK
+                eventsHtml += `<div class="page-back"></div>`;
+                eventsHtml += `</div>`;
+            });
+             eventsHtml += `<div class="page" style="z-index: 0;"><div class="page-front cover cover-programacao" style="background: #fff; color: #333;"><h2>Fim da Programação</h2></div></div>`;
+
+
+            book.innerHTML = pageHtml + eventsHtml;
+            setupBook('programacao', dates.length + 1);
+        }
+
+        function renderAttractionsBook() {
+            const book = document.getElementById('atracoes-book');
+            book.innerHTML = ''; 
+            const authorsPerPage = 12;
+            const numPages = Math.ceil(attractions.length / authorsPerPage);
+
+            const coverPage = document.createElement('div');
+            coverPage.className = 'page';
+            coverPage.style.zIndex = numPages + 1;
+            coverPage.innerHTML = `
+                <div class="page-front cover cover-atracoes">
+                    <h1>🌟 Catálogo de Atrações</h1>
+                    <div class="subtitle">Conheça os participantes</div>
+                </div>
+                <div class="page-back">
+                    <div class="day-header header-atracoes">Atrações (Pág. 1)</div>
+                    <div class="search-container">
+                        <input type="text" id="searchInput" class="search-input" placeholder="Buscar atração...">
+                    </div>
+                    <div class="authors-grid"></div>
+                </div>
+            `;
+            book.appendChild(coverPage);
+            
+            for (let i = 1; i < numPages; i++) {
+                const page = document.createElement('div');
+                page.className = 'page';
+                page.style.zIndex = numPages - i;
+                page.innerHTML = `
+                    <div class="page-front"><div class="day-header header-atracoes">Atrações (Pág. ${i + 1})</div><div class="authors-grid"></div></div>
+                    <div class="page-back"><div class="day-header header-atracoes">Atrações (Pág. ${i + 2})</div><div class="authors-grid"></div></div>
+                `;
+                book.appendChild(page);
+            }
+
+            const lastPage = document.createElement('div');
+            lastPage.className = 'page';
+            lastPage.style.zIndex = 0;
+            lastPage.innerHTML = `<div class="page-front cover cover-atracoes" style="background: #fff; color: #333;"><h2>Fim do Catálogo</h2></div>`;
+            book.appendChild(lastPage);
+            
+            const allGrids = book.querySelectorAll('.authors-grid');
+            attractions.forEach((attr, index) => {
+                const gridIndex = Math.floor(index / 6);
+                if (allGrids[gridIndex]) {
+                    allGrids[gridIndex].appendChild(createAuthorCard(attr));
+                }
+            });
+
+            const searchInput = document.getElementById('searchInput');
+            if(searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                     const filter = e.target.value.toLowerCase();
+                     allGrids.forEach(grid => {
+                        grid.innerHTML = '';
+                     });
+                     const filtered = attractions.filter(attr => attr.name.toLowerCase().includes(filter));
+                     filtered.forEach((attr, index) => {
+                         const gridIndex = Math.floor(index / 6);
+                         if (allGrids[gridIndex]) {
+                            allGrids[gridIndex].appendChild(createAuthorCard(attr));
+                         }
+                     });
+                });
+            }
+            setupBook('atracoes', numPages + 1);
+        }
+
+        function createAuthorCard(attr) {
+            const card = document.createElement('div');
+            card.className = 'author-card';
+            const initial = attr.name.split(' ').map(n => n[0]).join('').substring(0,2);
+            let tagHtml = attr.tag ? `<div class="author-tag">${attr.tag}</div>` : '';
+            card.innerHTML = `
+                <div class="author-photo">
+                    <img src="https://placehold.co/80x80/ffedd5/f83d03?text=${initial}&font=georgia" alt="Foto de ${attr.name}">
+                </div>
+                <div class="author-name">${attr.name}</div>
+                ${tagHtml}
+            `;
+            return card;
+        }
+
+        renderScheduleBook();
+        renderAttractionsBook();
+    });
+    </script>
+</body>
+</html>
+
