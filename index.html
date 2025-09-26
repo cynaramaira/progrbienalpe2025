@@ -78,8 +78,8 @@
             width: 100%;
             height: 100%;
             padding: 20px;
-            -webkit-backface-visibility: hidden;
             backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
             overflow-y: auto;
         }
         .page-back { transform: rotateY(180deg); }
@@ -122,12 +122,34 @@
         .event-title, .event-author { color: #333; line-height: 1.4; }
         .event-location { color: white; padding: 3px 8px; border-radius: 12px; display: inline-block; margin-top: 5px; font-size: 11px; }
         
+        /* NOVO ESTILO PARA ATRAÇÕES */
         .authors-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 15px; margin-top: 20px; }
-        .author-card { background: #fff; padding: 10px; border-radius: 8px; text-align: center; border: 1px solid #eee; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
-        .author-photo { width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 10px; background-color: #e0e7ff; overflow: hidden; border: 2px solid white; }
-        .author-photo img { width: 100%; height: 100%; object-fit: cover; }
-        .author-name { font-weight: bold; font-size: 13px; color: #333; min-height: 2.5em; }
-        .author-tag { background-color: #024796; color: white; font-size: 10px; padding: 2px 8px; border-radius: 10px; display: inline-block; margin-top: 5px; }
+        .author-card { 
+            background: #fff; 
+            padding: 15px; 
+            border-radius: 8px; 
+            text-align: center; 
+            border: 1px solid #eee; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 80px;
+        }
+        .author-name { 
+            font-weight: bold; 
+            font-size: 14px; 
+            color: #333;
+        }
+        .author-tag { 
+            background-color: #024796; 
+            color: white; 
+            font-size: 10px; 
+            padding: 2px 8px; 
+            border-radius: 10px; 
+            display: inline-block; 
+            margin-top: 8px;
+        }
         
         .page-navigation { display: flex; gap: 15px; margin-top: 20px; justify-content: center; }
         .page-nav-btn { background: #024796; color: white; border: none; padding: 10px 18px; border-radius: 25px; cursor: pointer; font-size: 14px; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
@@ -352,12 +374,8 @@
         function createAuthorCard(attr) {
             const card = document.createElement('div');
             card.className = 'author-card';
-            const initial = attr.name.split(' ').map(n => n[0]).join('').substring(0,2);
             let tagHtml = attr.tag ? `<div class="author-tag">${attr.tag}</div>` : '';
             card.innerHTML = `
-                <div class="author-photo">
-                    <img src="https://placehold.co/80x80/ffedd5/f83d03?text=${initial}&font=georgia" alt="Foto de ${attr.name}">
-                </div>
                 <div class="author-name">${attr.name}</div>
                 ${tagHtml}
             `;
